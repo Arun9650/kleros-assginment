@@ -1,5 +1,6 @@
 'use client';
 
+import { GameBoard } from '@/components/game-board';
 import { WalletConnect } from '@/components/wallet-connect';
 import { useAccount } from 'wagmi';
 
@@ -29,9 +30,7 @@ export default function Home() {
 				{isConnected && address ? (
 					<div className="grid gap-8">
 						<div className="lg:col-span-2">
-              <h2 className="mb-4 text-3xl font-bold text-white">
-                Welcome to Rock Paper Scissors Spock Lizard!
-              </h2>
+							<GameBoard account={address} />
 						</div>
 					</div>
 				) : (
