@@ -138,6 +138,12 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 			// 	return;
 			// }
 
+
+			if(!gameData) {
+				setError('Game data not found. Make sure you created this game.');
+				return;
+			}
+
 			const {  salt } = gameData;
 
 			// Call the solve function on the contract
@@ -299,7 +305,7 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 								</p>
 							</div>
 							<div className="rounded-lg bg-slate-800/50 p-3 text-center">
-								<p className="text-xs text-slate-400">Opponent's Move</p>
+								<p className="text-xs text-slate-400">Opponent&apos;s Move</p>
 								<p className="mt-2 text-2xl">
 									{MOVE_EMOJIS[revealed.opponentMove]}
 								</p>

@@ -353,7 +353,7 @@ export function TimeoutClaimForm({ account }: TimeoutClaimFormProps) {
 			<Card className="border-purple-500/30 bg-purple-500/10 p-4">
 				<p className="text-sm text-purple-300">
 					<span className="font-semibold">Timeout Mechanism:</span> If your
-					opponent doesn't respond within 5 min, you can claim their stake. This
+					opponent doesn&apos;t respond within 5 min, you can claim their stake. This
 					protects you from abandoned games.
 				</p>
 			</Card>
@@ -381,7 +381,7 @@ export function TimeoutClaimForm({ account }: TimeoutClaimFormProps) {
 							</p>
 						</div>
 						<p className="mt-3 text-xs text-green-300">
-							The opponent's stake has been transferred to your account.
+							The opponent&apos;s stake has been transferred to your account.
 						</p>
 					</div>
 				</Card>

@@ -118,8 +118,9 @@ export function getGameDataByAddress(contractAddress: string): {
 	opponent: string;
 	stake: string;
 	createdAt: string;
-} | null {
+} | null  {
 	const data = localStorage.getItem(`game_${contractAddress}`);
+
 	return data ? JSON.parse(data) : null;
 }
 
