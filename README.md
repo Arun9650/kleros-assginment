@@ -1,36 +1,221 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎮 Rock Paper Scissors Spock Lizard - Blockchain Game
 
-## Getting Started
+A decentralized implementation of the classic "Rock Paper Scissors Spock Lizard" game on the Ethereum blockchain. This game uses smart contracts to ensure fair play and transparent outcomes, with cryptographic commitments to prevent cheating.
 
-First, run the development server:
+## 🌟 Features
+
+- **🔗 Blockchain-powered**: Built on Ethereum using smart contracts for fair gameplay
+- **🎯 Extended Rules**: Classic Rock Paper Scissors with Spock and Lizard moves
+- **🔒 Commit-Reveal Scheme**: Cryptographic commitment prevents move revelation before both players commit
+- **💰 ETH Stakes**: Players stake ETH on game outcomes
+- **📱 Responsive UI**: Beautiful, modern interface built with Next.js and Tailwind CSS
+- **🔌 Wallet Integration**: Connect with MetaMask and other Web3 wallets
+- **⚡ Real-time Updates**: Live game state updates using wagmi hooks
+
+## 🎲 Game Rules
+
+The game follows the extended Rock Paper Scissors rules:
+
+- **Rock** crushes **Scissors** and **Lizard**
+- **Paper** covers **Rock** and disproves **Spock**
+- **Scissors** cuts **Paper** and decapitates **Lizard**
+- **Lizard** eats **Paper** and poisons **Spock**
+- **Spock** vaporizes **Rock** and smashes **Scissors**
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- pnpm (recommended) or npm
+- MetaMask or compatible Web3 wallet
+- Sepolia testnet ETH for testing
+
+### Installation
+
+1. **Clone the repository**
+
+   ```bash
+   git clone <repository-url>
+   cd kleros-assignment
+   ```
+
+2. **Install dependencies**
+
+   ```bash
+   pnpm install
+   ```
+
+3. **Start the development server**
+
+   ```bash
+   pnpm dev
+   ```
+
+4. **Open your browser**
+   Navigate to [http://localhost:3000](http://localhost:3000)
+
+### Build for Production
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm build
+pnpm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🎮 How to Play
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Connect Your Wallet
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Click "Connect Wallet" and select your preferred wallet
+- Ensure you're connected to Sepolia testnet
+- Make sure you have some test ETH for gas fees and stakes
 
-## Learn More
+### 2. Create a Game
 
-To learn more about Next.js, take a look at the following resources:
+- Go to the "Create Game" tab
+- Select your move (Rock, Paper, Scissors, Lizard, or Spock)
+- Set the stake amount (0.000001 - 10 ETH)
+- Enter your opponent's wallet address
+- Click "Create Game" and confirm the transaction
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 3. Join a Game
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Go to the "Join Game" tab
+- Enter the contract address shared by Player 1
+- Select your move
+- Confirm the stake amount matches
+- Click "Commit Your Move" and confirm the transaction
 
-## Deploy on Vercel
+### 4. Reveal and Resolve
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Go to the "Play Move" tab
+- Enter the contract address
+- Player 1 reveals their move first
+- The smart contract automatically determines the winner
+- Winner receives the total stake (minus gas fees)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🏗️ Technical Architecture
+
+### Smart Contracts
+
+- **RPS Contract**: Main game logic with commit-reveal scheme
+- **Hasher Contract**: Generates cryptographic commitments for moves
+- **Deployed on Sepolia**: Testnet deployment for safe testing
+
+### Frontend Stack
+
+- **Next.js 16**: React framework with App Router
+- **TypeScript**: Type-safe development
+- **Tailwind CSS**: Utility-first styling
+- **Wagmi**: Ethereum React hooks
+- **Viem**: TypeScript Ethereum library
+- **Reown AppKit**: Web3 wallet connection
+
+### Key Components
+
+- `GameBoard`: Main game interface with tabbed navigation
+- `CreateGameForm`: Game creation with cryptographic commitment
+- `JoinGameForm`: Join existing games as Player 2
+- `PlayMoveForm`: Reveal moves and resolve games
+
+## 🔧 Development
+
+### Project Structure
+
+```
+├── app/                    # Next.js app directory
+│   ├── globals.css        # Global styles
+│   ├── layout.tsx         # Root layout
+│   └── page.tsx           # Home page
+├── components/            # React components
+│   ├── ui/               # Reusable UI components
+│   ├── game-board.tsx    # Main game interface
+│   ├── create-game-form.tsx
+│   ├── join-game-form.tsx
+│   └── play-move-form.tsx
+├── constants/            # Contract ABIs and constants
+├── lib/                  # Utility functions
+├── providers/            # Web3 providers
+└── public/              # Static assets
+```
+
+### Scripts
+
+- `pnpm dev`: Start development server
+- `pnpm build`: Build for production
+- `pnpm start`: Start production server
+- `pnpm lint`: Run ESLint
+
+### Environment Setup
+
+Create a `.env.local` file:
+
+```env
+NEXT_PUBLIC_PROJECT_ID=your_reown_project_id
+```
+
+## 🔐 Security Features
+
+- **Commit-Reveal Scheme**: Prevents front-running and ensures fair play
+- **Salt Generation**: Random salt ensures move privacy
+- **Smart Contract Validation**: All game logic enforced on-chain
+- **Timeout Mechanisms**: Games can be resolved if players become inactive
+
+## 🌐 Deployment
+
+### Vercel (Recommended)
+
+1. Connect your GitHub repository to Vercel
+2. Add environment variables in Vercel dashboard
+3. Deploy automatically on push to main branch
+
+### Manual Deployment
+
+```bash
+pnpm build
+# Deploy the .next folder to your hosting service
+```
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+**Wallet Connection Issues**
+
+- Ensure you're on Sepolia testnet
+- Clear browser cache and try again
+- Check if wallet is unlocked
+
+**Transaction Failures**
+
+- Verify sufficient ETH balance for gas + stake
+- Check network congestion
+- Ensure contract addresses are correct
+
+**Game State Issues**
+
+- Refresh the page to reload contract state
+- Verify both players have committed moves
+- Check if game timeout has expired
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🙏 Acknowledgments
+
+- **Kleros**: For the assignment and smart contract specifications
+- **The Big Bang Theory**: For popularizing the Spock/Lizard variation
+- **Ethereum Community**: For the amazing developer tools and ecosystem
+
+---
+
+**⚠️ Disclaimer**: This is a test application on Sepolia testnet. Do not use real ETH or deploy to mainnet without proper security audits.
