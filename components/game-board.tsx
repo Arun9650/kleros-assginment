@@ -23,33 +23,33 @@ export function GameBoard({ account }: GameBoardProps) {
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-4 bg-slate-800/50">
-              <TabsTrigger value="create" className="data-[state=active]:bg-purple-600">
+              <TabsTrigger value="create" className="data-[state=active]:bg-purple-600 text-white">
                 Create Game
               </TabsTrigger>
-              <TabsTrigger value="join" className="data-[state=active]:bg-purple-600">
+              <TabsTrigger value="join" className="data-[state=active]:bg-purple-600 text-white">
                 Join Game
               </TabsTrigger>
-              <TabsTrigger value="play" className="data-[state=active]:bg-purple-600">
+              <TabsTrigger value="play" className="data-[state=active]:bg-purple-600 text-white">
                 Play Move
               </TabsTrigger>
-              <TabsTrigger value="timeout" className="data-[state=active]:bg-purple-600">
+              <TabsTrigger value="timeout" className="data-[state=active]:bg-purple-600 text-white">
                 Claim Timeout
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="create" className="mt-6">
+            <TabsContent value="create" className="mt-6 text-white">
               <CreateGameForm account={account} />
             </TabsContent>
 
-            <TabsContent value="join" className="mt-6">
+            <TabsContent value="join" className="mt-6 text-white">
               <JoinGameForm account={account} />
             </TabsContent>
 
-            <TabsContent value="play" className="mt-6">
+            <TabsContent value="play" className="mt-6 text-white">
               <PlayMoveForm account={account} />
             </TabsContent>
 
-            <TabsContent value="timeout" className="mt-6">
+            <TabsContent value="timeout" className="mt-6 text-white">
               <TimeoutClaimForm account={account} />
             </TabsContent>
           </Tabs>

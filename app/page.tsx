@@ -29,7 +29,7 @@ export default function Home() {
 			<div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
 				{isConnected && address ? (
 					<div className="grid gap-8">
-						<div className="lg:col-span-2">
+						<div className="lg:col-span-2 text-white">
 							<GameBoard account={address} />
 						</div>
 					</div>
