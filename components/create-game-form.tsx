@@ -13,7 +13,7 @@ import {
 	MOVE_EMOJIS,
 	MOVE_NAMES,
 	formatAddress,
-} from '@/lib/contact-utils';
+} from '@/lib/contract-utils';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { isAddress, parseEther } from 'viem';

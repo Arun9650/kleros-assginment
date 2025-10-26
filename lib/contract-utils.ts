@@ -86,7 +86,7 @@ export function storeGameData(
 }
 
 // Retrieve game data
-export function getGameData(commitment: string): any {
+export function getGameData(commitment: string): unknown {
 	const data = localStorage.getItem(`game_${commitment}`);
 	return data ? JSON.parse(data) : null;
 }
