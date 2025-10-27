@@ -57,7 +57,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 	const [hasherTxHash, setHasherTxHash] = useState<string | null>(null);
 	const [rpsTxHash, setRpsTxHash] = useState<string | null>(null);
 
-	// Add this state for copy feedback
 	const [copiedAddress, setCopiedAddress] = useState(false);
 
 	const { data: hash, isPending: isWritePending } = useWriteContract();
@@ -83,6 +82,8 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 				return 'Waiting for Game Contract confirmation...';
 			case 'storing-data':
 				return 'Storing game data...';
+			case 'completed':
+				return 'Game Created Successfully!';
 			default:
 				return 'Processing...';
 		}
@@ -90,6 +91,7 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 
 	const getButtonText = (): string => {
 		if (loadingStep === 'idle') return 'Create Game';
+		if (loadingStep === 'completed') return 'Create Another Game';
 		return getLoadingMessage();
 	};
 
@@ -260,11 +262,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 					contractAddress: RSPContractAddress as string,
 				});
 
-				// Reset form
-				setSelectedMove(null);
-				setStake('');
-				setOpponent('');
-
 				// Show success toast
 				toast.success(
 					'🎮 Game created successfully! Share the contract address with your opponent.'
@@ -344,6 +341,27 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 		} catch (error) {
 			console.error('Error checking balance:', error);
 			return false;
+		}
+	};
+
+	// Add a function to reset the form for creating another game
+	const resetForm = () => {
+		setLoadingStep('idle');
+		setGameCreated(null);
+		setSelectedMove(null);
+		setStake('');
+		setOpponent('');
+		setError(null);
+		setHasherTxHash(null);
+		setRpsTxHash(null);
+	};
+
+	// Update the button click handler
+	const handleButtonClick = () => {
+		if (loadingStep === 'completed') {
+			resetForm();
+		} else {
+			handleCreateGame();
 		}
 	};
 
@@ -585,12 +603,15 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 			)}
 
 			<Button
-				onClick={handleCreateGame}
-				disabled={isLoading || !selectedMove}
+				onClick={handleButtonClick}
+				disabled={isLoading || (!selectedMove && loadingStep === 'idle')}
 				className="w-full bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
 			>
 				{isLoading && (
 					<div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+				)}
+				{loadingStep === 'completed' && (
+					<div className="mr-2 text-green-400">✅</div>
 				)}
 				{getButtonText()}
 			</Button>
