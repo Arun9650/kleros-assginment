@@ -19,8 +19,6 @@ import { toast } from 'sonner';
 import { isAddress, parseEther } from 'viem';
 import {
 	useAccount,
-	useWaitForTransactionReceipt,
-	useWriteContract,
 } from 'wagmi';
 import {
 	deployContract,
