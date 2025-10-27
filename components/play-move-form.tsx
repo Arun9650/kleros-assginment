@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { config } from '@/config';
 import { RPSabi } from '@/constants/abi';
 import {
 	MOVE_EMOJIS,
@@ -19,6 +20,7 @@ import {
 	useWaitForTransactionReceipt,
 	useWriteContract,
 } from 'wagmi';
+import { simulateContract } from 'wagmi/actions';
 
 interface PlayMoveFormProps {
 	account: string;
@@ -61,7 +63,7 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 		functionName: 'c2',
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
-	console.log("🚀 ~ PlayMoveForm ~ c2Data:", c2Data)
+	console.log('🚀 ~ PlayMoveForm ~ c2Data:', c2Data);
 
 	const { data: stakeData } = useReadContract({
 		address: contractAddress as `0x${string}`,
@@ -99,7 +101,7 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 		}
 
 		if (yourMove === null) {
-			setError("Please enter your move to calculate result");
+			setError('Please select your move to calculate result');
 			return;
 		}
 
@@ -112,6 +114,7 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 		console.log('🚀 ~ handleRevealMove ~ j2Data:', j2Data);
 		console.log('🚀 ~ handleRevealMove ~ c2Data:', c2Data);
 		console.log('🚀 ~ handleRevealMove ~ stakeData:', stakeData);
+
 		if (!j1Data || !j2Data || !stakeData) {
 			setError('Failed to read contract data. Please try again.');
 			return;
@@ -133,28 +136,103 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 			// Retrieve game data from localStorage using contract address as key
 			const gameData = getGameDataByAddress(contractAddress);
 			console.log('🚀 ~ handleRevealMove ~ gameData:', gameData);
-			// if (!gameData) {
-			// 	setError('Game data not found. Make sure you created this game.');
-			// 	return;
-			// }
 
-
-			if(!gameData) {
+			if (!gameData) {
 				setError('Game data not found. Make sure you created this game.');
 				return;
 			}
 
-			const {  salt } = gameData;
-
-			// Call the solve function on the contract
-			// const salt = '69349484593542972304635356719251858778965769238419088392771497576324667704853'
+			const { salt } = gameData;
 			console.log('🚀 ~ handleRevealMove ~ salt:', salt);
-			const a = await writeContract({
+
+			// Validate salt
+			if (!salt || typeof salt !== 'string') {
+				setError('Invalid game data: salt not found');
+				return;
+			}
+
+			let saltBigInt: bigint;
+			try {
+				saltBigInt = BigInt(salt);
+			} catch (error) {
+				setError('Invalid salt format in game data');
+				return;
+			}
+
+			// 🧪 SIMULATE THE CONTRACT CALL FIRST
+			console.log(
+				'🧪 Simulating contract call with move:',
+				yourMove,
+				'and salt:',
+				salt
+			);
+			try {
+				const simulation = await simulateContract(config, {
+					address: contractAddress as `0x${string}`,
+					abi: RPSabi,
+					functionName: 'solve',
+					args: [yourMove, saltBigInt],
+					account: address,
+				});
+
+				console.log('✅ Simulation successful!', simulation);
+			} catch (simulationError) {
+				console.error('❌ Simulation failed:', simulationError);
+
+				// Handle specific simulation errors
+				if (simulationError instanceof Error) {
+					const errorMessage = simulationError.message.toLowerCase();
+
+					if (
+						errorMessage.includes('revert') ||
+						errorMessage.includes('execution reverted')
+					) {
+						// Contract will revert - likely wrong move or salt combination
+						setError(
+							'Transaction will fail. The move you selected does not match your original commitment. Please try selecting the correct move that you originally committed to.'
+						);
+					} else if (
+						errorMessage.includes('timeout') ||
+						errorMessage.includes('time')
+					) {
+						setError('Game has timed out. The reveal period may have expired.');
+					} else if (
+						errorMessage.includes('already solved') ||
+						errorMessage.includes('game over')
+					) {
+						setError('This game has already been solved.');
+					} else if (
+						errorMessage.includes('unauthorized') ||
+						errorMessage.includes('not player1')
+					) {
+						setError('You are not authorized to reveal this game.');
+					} else if (errorMessage.includes('player2 has not played')) {
+						setError('Player 2 has not made their move yet.');
+					} else if (errorMessage.includes('insufficient funds')) {
+						setError('Insufficient funds for gas fees.');
+					} else {
+						setError(
+							`Simulation failed: ${simulationError.message}. Please verify your move selection matches your original commitment.`
+						);
+					}
+				} else {
+					setError(
+						'Transaction simulation failed. Please try selecting the correct move that you originally committed to.'
+					);
+				}
+				return;
+			}
+
+			// 🚀 If simulation passes, execute the actual transaction
+			console.log('🚀 Executing actual transaction...');
+			const txHash = await writeContract({
 				address: contractAddress as `0x${string}`,
 				abi: RPSabi,
 				functionName: 'solve',
-				args: [yourMove, BigInt(salt)],
+				args: [yourMove, saltBigInt],
 			});
+
+			console.log('✅ Transaction submitted:', txHash);
 
 			// Calculate result for UI display
 			const result = calculateResult(yourMove, c2Data as number);
@@ -169,7 +247,30 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 			});
 		} catch (err) {
 			console.error('Error revealing move:', err);
-			setError(err instanceof Error ? err.message : 'Failed to reveal move');
+
+			// Enhanced error handling for actual transaction
+			if (err instanceof Error) {
+				const errorMessage = err.message.toLowerCase();
+
+				if (
+					errorMessage.includes('user denied') ||
+					errorMessage.includes('user rejected')
+				) {
+					setError('Transaction cancelled by user');
+				} else if (errorMessage.includes('insufficient funds')) {
+					setError('Insufficient funds for transaction');
+				} else if (errorMessage.includes('gas')) {
+					setError('Transaction failed due to gas issues');
+				} else if (errorMessage.includes('nonce')) {
+					setError('Transaction failed due to nonce issues. Please try again.');
+				} else {
+					setError(`Transaction failed: ${err.message}`);
+				}
+			} else {
+				setError(
+					'Failed to reveal move. Please check your move selection and try again.'
+				);
+			}
 		}
 	};
 
