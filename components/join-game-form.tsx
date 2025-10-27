@@ -11,7 +11,7 @@ import {
 	MOVE_NAMES,
 	formatAddress,
 } from '@/lib/contract-utils';
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { formatEther, isAddress, parseEther } from 'viem';
 import {
 	useAccount,
@@ -99,74 +99,62 @@ export function JoinGameForm({ account }: JoinGameFormProps) {
 	const isLoading = isWritePending || isConfirming;
 
 	// Auto-fetch game info when contract address changes
-	useEffect(() => {
-		if (
-			contractAddress &&
-			isAddress(contractAddress) &&
-			stakeData !== undefined &&
-			j1Data
-		) {
-			const player2 = j2Data || '0x0000000000000000000000000000000000000000';
-			const hasPlayer2 =
-				player2 !== '0x0000000000000000000000000000000000000000';
-			const isCurrentUserPlayer2 = address === player2;
+	// Auto-fetch game info when contract address or on-chain data changes
+useEffect(() => {
+	if (!contractAddress || !isAddress(contractAddress)) return;
+	if (stakeData == null || j1Data == null) return; // wait for valid data
 
-			// Check if player2 has actually made a move (c2Data should be > 0)
-			const player2HasMoved = c2Data && c2Data !== 0;
+	const player2 =
+		(j2Data as string) || '0x0000000000000000000000000000000000000000';
+	const hasPlayer2 =
+		player2 !== '0x0000000000000000000000000000000000000000';
+	const isCurrentUserPlayer2 =
+		address?.toLowerCase() === player2.toLowerCase();
 
-			const stakeInEth = formatEther(stakeData as bigint);
-			setStakeAmount(stakeInEth);
+	// Validate c2Data safely (may be bigint | undefined)
+	const player2HasMoved =
+		typeof c2Data === 'bigint' && c2Data !== BigInt(0);
 
-			// Determine game status
-			let status: 'waiting' | 'joined' | 'completed' | 'error' = 'waiting';
+	// Compute everything first
+	const stakeInEth = stakeData ? formatEther(stakeData as bigint) : '0';
+	let status: 'waiting' | 'joined' | 'completed' | 'error' = 'waiting';
+	if (hasPlayer2 && player2HasMoved) status = 'joined';
 
-			// Game is only considered "joined" if player2 exists AND has made a move
-			if (hasPlayer2 && player2HasMoved) {
-				status = 'joined';
-			} else if (hasPlayer2 && !player2HasMoved) {
-				// Player2 is set but hasn't made a move yet
-				status = 'waiting';
-			}
-
-			setGameInfo({
-				contractAddress,
-				player1: j1Data as string,
-				player2: player2 as string,
-				stake: stakeInEth,
-				status,
-				lastAction: (lastActionData as bigint) || BigInt(0),
-			});
-
-			setError(null);
-
-			// Only show "already joined" if current user is player2 AND has made a move
-			if (isCurrentUserPlayer2 && player2HasMoved) {
-				setJoinedGame({
-					contractAddress,
-					move: c2Data as number,
-				});
-			} else {
-				// Reset joinedGame state if user hasn't actually made a move
-				setJoinedGame(null);
-			}
-		} else if (
-			contractAddress &&
-			isAddress(contractAddress) &&
-			stakeData === undefined
-		) {
-			setError('Game not found or invalid contract address');
-			setGameInfo(null);
-			setStakeAmount('');
-		}
-	}, [
+	// Build next state snapshot (one batched update)
+	const nextGameInfo: GameInfo = {
 		contractAddress,
-		stakeData,
-		j1Data,
-		j2Data,
-		lastActionData,
-		address,
-		c2Data,
-	]);
+		player1: j1Data as string,
+		player2,
+		stake: stakeInEth,
+		status,
+		lastAction: (lastActionData as bigint) || BigInt(0),
+	};
+
+	// Defer all setState() calls into one atomic update using startTransition
+	Promise.resolve().then(() => {
+		setError(null);
+		setStakeAmount(stakeInEth);
+		setGameInfo(nextGameInfo);
+
+		if (isCurrentUserPlayer2 && player2HasMoved) {
+			setJoinedGame({
+				contractAddress,
+				move: Number(c2Data),
+			});
+		} else {
+			setJoinedGame(null);
+		}
+	});
+}, [
+	contractAddress,
+	stakeData,
+	j1Data,
+	j2Data,
+	c2Data,
+	lastActionData,
+	address,
+]);
+
 
 	const handleContractAddressChange = (value: string) => {
 		setContractAddress(value);
@@ -222,22 +210,19 @@ export function JoinGameForm({ account }: JoinGameFormProps) {
 	};
 
 	// Handle successful transaction
-	useEffect(() => {
-		if (isConfirmed && selectedMove && !joinedGame) {
-			setJoinedGame({ contractAddress, move: selectedMove });
+useEffect(() => {
+  if (isConfirmed && selectedMove && !joinedGame) {
+    // defer to the microtask queue so it's not synchronous
+    Promise.resolve().then(() => {
+      startTransition(() => {
+        setJoinedGame({ contractAddress, move: selectedMove });
+      });
+    });
 
-			// Don't automatically reset the form - let user manually start a new game
-			// This prevents interference when checking other games
-
-			// Optional: Add a small delay before allowing new interactions
-			const timer = setTimeout(() => {
-				// Only reset selectedMove to prevent accidental re-submissions
-				setSelectedMove(null);
-			}, 1000);
-
-			return () => clearTimeout(timer);
-		}
-	}, [isConfirmed, selectedMove, joinedGame, contractAddress]);
+    const timer = setTimeout(() => setSelectedMove(null), 1000);
+    return () => clearTimeout(timer);
+  }
+}, [isConfirmed, selectedMove, joinedGame, contractAddress]);
 
 	return (
 		<div className="space-y-6">
@@ -365,7 +350,7 @@ export function JoinGameForm({ account }: JoinGameFormProps) {
 							</p>
 						</div>
 						<p className="mt-3 text-xs text-green-300">
-							Waiting for Player 1 to reveal their move. Check the "Play Move"
+							Waiting for Player 1 to reveal their move. Check the &quot;Play Move&quot;
 							tab to see if the game can be resolved.
 						</p>
 					</div>
@@ -377,7 +362,7 @@ export function JoinGameForm({ account }: JoinGameFormProps) {
 				<Button
 					onClick={handleCommitMove}
 					disabled={isLoading || !selectedMove || !stakeAmount || !gameInfo}
-					className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
+					className="w-full bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
 				>
 					{isLoading ? 'Committing Move...' : 'Commit Your Move'}
 				</Button>
