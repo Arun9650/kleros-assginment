@@ -22,10 +22,6 @@ import {
 } from 'wagmi';
 import { simulateContract } from 'wagmi/actions';
 
-interface PlayMoveFormProps {
-	account: string;
-}
-
 interface RevealResult {
 	contractAddress: string;
 	yourMove: number;
@@ -34,7 +30,7 @@ interface RevealResult {
 	stake: string;
 }
 
-export function PlayMoveForm({ account }: PlayMoveFormProps) {
+export function PlayMoveForm() {
 	const { address } = useAccount();
 	const [contractAddress, setContractAddress] = useState('');
 	const [yourMove, setYourMove] = useState<number | null>(null);
@@ -224,7 +220,6 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 			}
 
 			// 🚀 If simulation passes, execute the actual transaction
-			console.log('🚀 Executing actual transaction...');
 			const txHash = await writeContract({
 				address: contractAddress as `0x${string}`,
 				abi: RPSabi,
@@ -232,7 +227,6 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 				args: [yourMove, saltBigInt],
 			});
 
-			console.log('✅ Transaction submitted:', txHash);
 
 			// Calculate result for UI display
 			const result = calculateResult(yourMove, c2Data as number);
@@ -363,15 +357,6 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 				</p>
 			</div>
 
-			{/* Info Card */}
-			{/* <Card className="border-blue-500/30 bg-blue-500/10 p-4">
-				<p className="text-sm text-blue-300">
-					<span className="font-semibold">How it works:</span> Enter the
-					opponent's move and your commitment will be revealed on-chain. The
-					smart contract will verify your move matches the commitment and
-					calculate the result.
-				</p>
-			</Card> */}
 
 			{error && (
 				<Alert className="border-red-500/30 bg-red-500/10">
@@ -459,7 +444,7 @@ export function PlayMoveForm({ account }: PlayMoveFormProps) {
 			<Button
 				onClick={handleRevealMove}
 				disabled={isLoading || !contractAddress || yourMove === null}
-				className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
+				className="w-full bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
 			>
 				{isLoading ? 'Revealing Move...' : 'Reveal Move & Calculate Result'}
 			</Button>

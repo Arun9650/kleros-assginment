@@ -16,9 +16,6 @@ import {
 	useWriteContract,
 } from 'wagmi';
 
-interface TimeoutClaimFormProps {
-	account: string;
-}
 
 interface TimeoutGame {
 	contractAddress: string;
@@ -31,7 +28,7 @@ interface TimeoutGame {
 	canPlayerClaim: boolean;
 }
 
-export function TimeoutClaimForm({ account }: TimeoutClaimFormProps) {
+export function TimeoutClaimForm() {
 	const { address } = useAccount();
 	const [contractAddress, setContractAddress] = useState('');
 	const [gameInfo, setGameInfo] = useState<TimeoutGame | null>(null);
@@ -401,8 +398,8 @@ export function TimeoutClaimForm({ account }: TimeoutClaimFormProps) {
 					disabled={isLoading || !canClaim}
 					className={`flex-1 ${
 						canClaim
-							? 'bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700'
-							: 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 opacity-50'
+							? 'bg-linear-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700'
+							: 'bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 opacity-50'
 					}`}
 				>
 					{isLoading ? 'Claiming...' : 'Claim Timeout'}

@@ -8,11 +8,8 @@ import { JoinGameForm } from "./join-game-form"
 import { PlayMoveForm } from "./play-move-form"
 import { TimeoutClaimForm } from "./timeout-claim-form"
 
-interface GameBoardProps {
-  account: string
-}
 
-export function GameBoard({ account }: GameBoardProps) {
+export function GameBoard() {
   const [activeTab, setActiveTab] = useState("create")
 
   return (
@@ -38,19 +35,19 @@ export function GameBoard({ account }: GameBoardProps) {
             </TabsList>
 
             <TabsContent value="create" className="mt-6 text-white">
-              <CreateGameForm account={account} />
+              <CreateGameForm  />
             </TabsContent>
 
             <TabsContent value="join" className="mt-6 text-white">
-              <JoinGameForm account={account} />
+              <JoinGameForm  />
             </TabsContent>
 
             <TabsContent value="play" className="mt-6 text-white">
-              <PlayMoveForm account={account} />
+              <PlayMoveForm  />
             </TabsContent>
 
             <TabsContent value="timeout" className="mt-6 text-white">
-              <TimeoutClaimForm account={account} />
+              <TimeoutClaimForm  />
             </TabsContent>
           </Tabs>
         </div>

@@ -20,9 +20,6 @@ import {
 	useWriteContract,
 } from 'wagmi';
 
-interface JoinGameFormProps {
-	account: string;
-}
 
 interface GameInfo {
 	contractAddress: string;
@@ -33,10 +30,9 @@ interface GameInfo {
 	lastAction: bigint;
 }
 
-export function JoinGameForm({ account }: JoinGameFormProps) {
+export function JoinGameForm() {
 	const { address } = useAccount();
 	const [contractAddress, setContractAddress] = useState('');
-	console.log('🚀 ~ JoinGameForm ~ contractAddress:', contractAddress);
 	const [selectedMove, setSelectedMove] = useState<number | null>(null);
 	const [stakeAmount, setStakeAmount] = useState('');
 	const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);

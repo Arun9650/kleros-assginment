@@ -29,10 +29,6 @@ import {
 	waitForTransactionReceipt,
 } from 'wagmi/actions';
 
-interface CreateGameFormProps {
-	account: string;
-}
-
 type LoadingStep =
 	| 'idle'
 	| 'deploying-hasher'
@@ -43,7 +39,7 @@ type LoadingStep =
 	| 'storing-data'
 	| 'completed';
 
-export function CreateGameForm({ account }: CreateGameFormProps) {
+export function CreateGameForm() {
 	const { address } = useAccount();
 	const [selectedMove, setSelectedMove] = useState<number | null>(null);
 	const [stake, setStake] = useState('');
@@ -58,13 +54,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 	const [rpsTxHash, setRpsTxHash] = useState<string | null>(null);
 
 	const [copiedAddress, setCopiedAddress] = useState(false);
-
-	const { data: hash, isPending: isWritePending } = useWriteContract();
-
-	const { isLoading: isConfirming, isSuccess: isConfirmed } =
-		useWaitForTransactionReceipt({
-			hash,
-		});
 
 	const isLoading = loadingStep !== 'idle' && loadingStep !== 'completed';
 
@@ -188,7 +177,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 			});
 
 			setHasherTxHash(hasherTxHash);
-			console.log('🚀 ~ deployHasherContract ~ hasherTxHash:', hasherTxHash);
 
 			setLoadingStep('waiting-hasher');
 
@@ -211,7 +199,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 					args: [selectedMove, salt],
 				});
 
-				console.log('Commitment hash:', commitmentHash);
 
 				setLoadingStep('deploying-rps');
 
@@ -226,7 +213,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 				});
 
 				setRpsTxHash(rpsTxHash);
-				console.log('🚀 ~ deployHasherContract ~ rpsTxHash:', rpsTxHash);
 
 				setLoadingStep('waiting-rps');
 
@@ -234,11 +220,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 				const rpsReceipt = await waitForTransactionReceipt(config, {
 					hash: rpsTxHash,
 				});
-
-				console.log(
-					'🚀 ~ deployHasherContract ~ RSPTransactionHash:',
-					rpsReceipt.contractAddress
-				);
 
 				const RSPContractAddress = rpsReceipt.contractAddress as string;
 
@@ -291,7 +272,6 @@ export function CreateGameForm({ account }: CreateGameFormProps) {
 		};
 
 		localStorage.setItem(`game_${contractAddress}`, JSON.stringify(gameData));
-		console.log('Stored game data for address:', contractAddress, gameData);
 	};
 
 	// Validate stake amount

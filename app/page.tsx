@@ -30,7 +30,7 @@ export default function Home() {
 				{isConnected && address ? (
 					<div className="grid gap-8">
 						<div className="lg:col-span-2 text-white">
-							<GameBoard account={address} />
+							<GameBoard />
 						</div>
 					</div>
 				) : (
