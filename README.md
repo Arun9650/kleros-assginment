@@ -22,6 +22,44 @@ The game follows the extended Rock Paper Scissors rules:
 - **Lizard** eats **Paper** and poisons **Spock**
 - **Spock** vaporizes **Rock** and smashes **Scissors**
 
+## 🔄 Game Flow
+
+```mermaid
+flowchart TD
+    Start([Connect Wallet on Sepolia]) --> Create
+
+    subgraph P1[Player 1]
+        Create["Create Game tab<br/>pick move + salt + stake + opponent"]
+        Create --> Commit["commitment = keccak256(move, salt)<br/>salt kept in localStorage"]
+        Commit --> Deploy["Deploy RPS contract<br/>(stake locked in escrow)"]
+    end
+
+    Deploy -->|share contract address| S0
+
+    subgraph P2[Player 2]
+        S0{{State: CREATED}} --> Join["Join Game tab<br/>pick move, match stake"]
+        Join --> Play2["play() — move sent in clear<br/>(stake locked)"]
+    end
+
+    Play2 --> S1{{State: JOINED}}
+
+    subgraph Reveal[Player 1 reveals]
+        S1 --> RevealMove["Play Move tab<br/>solve(move, salt)"]
+        RevealMove --> Verify["Contract verifies commitment<br/>+ decides winner"]
+    end
+
+    Verify --> S2{{State: COMPLETED}}
+    S2 --> Payout([Winner paid<br/>tie → both refunded])
+
+    %% Timeout branches
+    S1 -.->|P1 never reveals<br/>> 5 min| T2["Claim Timeout tab<br/>j2Timeout() → P2 takes both stakes"]
+    S0 -.->|P2 never joins<br/>> 5 min| T1["Claim Timeout tab<br/>j1Timeout() → P1 refunded"]
+    T1 --> Claimed([State: CLAIMED])
+    T2 --> Claimed
+```
+
+**Escrow & fairness:** stakes are held by the deployed `RPS` contract; the commit-reveal scheme (P1's move is a hash until reveal) prevents P2 from reacting to P1's move, and the 5-minute timeouts stop either side from stalling to trap the other's stake.
+
 ## 🚀 Getting Started
 
 ### Prerequisites

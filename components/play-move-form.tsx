@@ -122,8 +122,8 @@ export function PlayMoveForm() {
 			return;
 		}
 
-		// Check if player 2 has already played
-		if ((c2Data as number) === 0) {
+		// Check if player 2 has already played (c2 is a bigint from viem)
+		if (Number(c2Data) === 0) {
 			setError("Player 2 hasn't played yet");
 			return;
 		}
@@ -228,14 +228,15 @@ export function PlayMoveForm() {
 			});
 
 
-			// Calculate result for UI display
-			const result = calculateResult(yourMove, c2Data as number);
-			const stakeInEth = (Number(stakeData) / 1e18).toString();
+			// Calculate result for UI display (c2 is a bigint from viem)
+			const opponentMove = Number(c2Data);
+			const result = calculateResult(yourMove, opponentMove);
+			const stakeInEth = formatEther(stakeData as bigint);
 
 			setRevealed({
 				contractAddress,
 				yourMove,
-				opponentMove: c2Data as number,
+				opponentMove,
 				result,
 				stake: stakeInEth,
 			});
