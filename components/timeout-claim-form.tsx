@@ -219,21 +219,21 @@ export function TimeoutClaimForm() {
 			const isPlayer2 =
 				gameInfo.player2.toLowerCase() === address.toLowerCase();
 
-			// Determine which timeout function to call
+			// Determine which timeout function to call.
+			// j2Timeout (c2==0): P2 never played -> refunds P1, so P1 calls it.
+			// j1Timeout (c2!=0): P1 never revealed -> pays P2, so P2 calls it.
 			if (isPlayer1) {
-				// Player 1 claims timeout (j1Timeout)
-				writeContract({
-					address: contractAddress as `0x${string}`,
-					abi: RPSabi,
-					functionName: 'j1Timeout',
-					args: [],
-				});
-			} else if (isPlayer2) {
-				// Player 2 claims timeout (j2Timeout)
 				writeContract({
 					address: contractAddress as `0x${string}`,
 					abi: RPSabi,
 					functionName: 'j2Timeout',
+					args: [],
+				});
+			} else if (isPlayer2) {
+				writeContract({
+					address: contractAddress as `0x${string}`,
+					abi: RPSabi,
+					functionName: 'j1Timeout',
 					args: [],
 				});
 			} else {

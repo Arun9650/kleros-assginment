@@ -38,7 +38,8 @@ type LoadingStep =
 	| 'completed';
 
 export function CreateGameForm() {
-	const { address } = useAccount();
+	const { address, chain } = useAccount();
+	const explorerUrl = chain?.blockExplorers?.default.url;
 	const [selectedMove, setSelectedMove] = useState<number | null>(null);
 	const [stake, setStake] = useState('');
 	const [opponent, setOpponent] = useState('');
@@ -555,6 +556,17 @@ export function CreateGameForm() {
 										>
 											{copiedAddress ? '✅' : '📋'}
 										</button>
+										{explorerUrl && (
+											<a
+												href={`${explorerUrl}/address/${gameCreated.contractAddress}`}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="ml-1 text-green-400 underline hover:text-green-300"
+												title="View on block explorer"
+											>
+												View on explorer ↗
+											</a>
+										)}
 									</span>
 								</div>
 							</div>
