@@ -140,6 +140,33 @@ pnpm start
 - **Hasher Contract**: Generates cryptographic commitments for moves
 - **Deployed on Sepolia**: Testnet deployment for safe testing
 
+### Etherscan Verification
+
+Each game deploys fresh `RPS` and `Hasher` instances from the precompiled
+bytecode in `constants/`. After every deployment, the app automatically submits
+the contract to Etherscan for source verification via the server route
+`app/api/verify-contract/route.ts`.
+
+The canonical Solidity source is `contracts/RPS.sol` (also embedded in
+`constants/rpsSource.ts`, which the route uses). It reproduces the deployed
+bytecode byte-for-byte with these settings — **do not change them or
+verification will fail**:
+
+| Setting        | Value                        |
+| -------------- | ---------------------------- |
+| Compiler       | `v0.4.26+commit.4563c3fc`    |
+| Optimizer      | Disabled                     |
+| EVM version    | default (byzantium)          |
+
+Requires an Etherscan (V2, multi-chain) API key in the `ETHERSCAN_API_KEY`
+environment variable. It is read only on the server and never exposed to the
+browser. For local dev put it in `.env`; for Vercel add it under
+**Project → Settings → Environment Variables**.
+
+> Because the deployed bytecode is identical for every game, verifying one
+> instance also marks all other identical deployments as a matching (verified)
+> contract on Etherscan.
+
 ### Frontend Stack
 
 - **Next.js 16**: React framework with App Router

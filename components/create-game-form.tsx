@@ -37,6 +37,27 @@ type LoadingStep =
 	| 'storing-data'
 	| 'completed';
 
+// Fire-and-forget request to the server route that submits the freshly deployed
+// contract to Etherscan for source verification. Kept off the critical path so
+// it never blocks or breaks game creation.
+async function verifyOnEtherscan(payload: {
+	address: string;
+	contract: 'RPS' | 'Hasher';
+	commitment?: string;
+	opponent?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+	try {
+		const res = await fetch('/api/verify-contract', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(payload),
+		});
+		return await res.json();
+	} catch (err) {
+		return { ok: false, error: err instanceof Error ? err.message : 'Request failed' };
+	}
+}
+
 export function CreateGameForm() {
 	const { address, chain } = useAccount();
 	const explorerUrl = chain?.blockExplorers?.default.url;
@@ -185,7 +206,10 @@ export function CreateGameForm() {
 			});
 
 			const hasherAddress = hasherReceipt.contractAddress;
-			console.log('Hasher deployed at:', hasherAddress);
+			// Verify the Hasher on Etherscan in the background (no constructor args).
+			if (hasherAddress) {
+				void verifyOnEtherscan({ address: hasherAddress, contract: 'Hasher' });
+			}
 
 			if (hasherAddress && selectedMove !== null) {
 				setLoadingStep('generating-commitment');
@@ -231,6 +255,18 @@ export function CreateGameForm() {
 					salt,
 					commitmentHash as string
 				);
+
+				// Submit the RPS game contract to Etherscan for verification (background).
+				toast.info('Submitting contract for Etherscan verification…');
+				void verifyOnEtherscan({
+					address: RSPContractAddress,
+					contract: 'RPS',
+					commitment: commitmentHash as string,
+					opponent,
+				}).then((r) => {
+					if (r.ok) toast.success('Contract verified on Etherscan ✅');
+					else toast.error(`Etherscan verification failed: ${r.error ?? 'unknown error'}`);
+				});
 
 				// Add small delay for better UX
 				await new Promise((resolve) => setTimeout(resolve, 500));
