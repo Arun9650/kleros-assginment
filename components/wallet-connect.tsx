@@ -2,8 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { useAppKit } from '@reown/appkit/react';
-import { useEffect } from 'react';
-import { useAccount, useDisconnect } from 'wagmi';
+import { useAccount, useBalance, useDisconnect } from 'wagmi';
 
 
 export function WalletConnect({
@@ -11,6 +10,7 @@ export function WalletConnect({
 	const { open } = useAppKit();
 	const { address, isConnected } = useAccount();
 	const { disconnect } = useDisconnect();
+	const { data: balance } = useBalance({ address });
 
 
 	const handleDisconnect = () => {
@@ -20,6 +20,13 @@ export function WalletConnect({
 	if (isConnected && address) {
 		return (
 			<div className="flex items-center gap-3">
+				{balance && (
+					<div className="rounded-lg bg-purple-500/10 px-4 py-2">
+						<p className="text-sm text-purple-300">
+							{Number(balance.formatted).toFixed(4)} {balance.symbol}
+						</p>
+					</div>
+				)}
 				<div className="rounded-lg bg-purple-500/10 px-4 py-2">
 					<p className="text-sm text-purple-300">
 						{address.slice(0, 6)}...{address.slice(-4)}
