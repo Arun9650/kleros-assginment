@@ -61,13 +61,6 @@ export function TimeoutClaimForm() {
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
 
-	const { data: c2Data } = useReadContract({
-		address: contractAddress as `0x${string}`,
-		abi: RPSabi,
-		functionName: 'c2',
-		query: { enabled: !!contractAddress && isAddress(contractAddress) },
-	});
-
 	const { data: lastActionData } = useReadContract({
 		address: contractAddress as `0x${string}`,
 		abi: RPSabi,
@@ -156,13 +149,11 @@ export function TimeoutClaimForm() {
 					(j2Data as string) || '0x0000000000000000000000000000000000000000';
 				const hasPlayer2 =
 					player2 !== '0x0000000000000000000000000000000000000000';
-				const c2Move = (c2Data as number) || 0;
 
 				// Determine game state
-				let gameState: 'created' | 'joined' | 'revealed' = 'created';
-				if (hasPlayer2) {
-					gameState = c2Move > 0 ? 'joined' : 'joined';
-				}
+				const gameState: 'created' | 'joined' | 'revealed' = hasPlayer2
+					? 'joined'
+					: 'created';
 
 				// Calculate time remaining
 				const currentTime = Math.floor(Date.now() / 1000);

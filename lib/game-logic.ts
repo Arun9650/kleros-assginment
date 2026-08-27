@@ -15,8 +15,6 @@ export function calculateResult(
 		5: [2, 4], // Lizard eats Paper & poisons Spock
 	};
 
-	console.log('🚀 calculateResult:', { move1, move2, winsOver: winningMoves[move1] });
-
 	return winningMoves[move1]?.includes(move2) ? 'win' : 'loss';
 }
 

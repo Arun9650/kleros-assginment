@@ -1,6 +1,3 @@
-// Timeout configuration (in seconds)
-export const TIMEOUT_DURATION = 300 // 5 minutes
-
 // Format seconds to readable time
 export function formatTimeRemaining(seconds: number): string {
   if (seconds <= 0) return "Timeout reached"

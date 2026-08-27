@@ -56,7 +56,6 @@ export function JoinGameForm() {
 		functionName: 'j2',
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
-	console.log('🚀 ~ JoinGameForm ~ j2Data:', j2Data);
 
 	const { data: stakeData } = useReadContract({
 		address: contractAddress as `0x${string}`,
@@ -64,7 +63,6 @@ export function JoinGameForm() {
 		functionName: 'stake',
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
-	console.log('🚀 ~ JoinGameForm ~ stakeData:', stakeData);
 
 	const { data: c2Data } = useReadContract({
 		address: contractAddress as `0x${string}`,

@@ -13,7 +13,7 @@ import {
 } from '@/lib/contract-utils';
 import { calculateResult, getMoveDescription } from '@/lib/game-logic';
 import { useEffect, useState } from 'react';
-import { isAddress } from 'viem';
+import { formatEther, isAddress } from 'viem';
 import {
 	useAccount,
 	useReadContract,
@@ -44,7 +44,6 @@ export function PlayMoveForm() {
 		functionName: 'j1',
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
-	console.log('🚀 ~ PlayMoveForm ~ j1Data:', j1Data);
 
 	const { data: j2Data } = useReadContract({
 		address: contractAddress as `0x${string}`,
@@ -59,7 +58,6 @@ export function PlayMoveForm() {
 		functionName: 'c2',
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
-	console.log('🚀 ~ PlayMoveForm ~ c2Data:', c2Data);
 
 	const { data: stakeData } = useReadContract({
 		address: contractAddress as `0x${string}`,
@@ -67,7 +65,6 @@ export function PlayMoveForm() {
 		functionName: 'stake',
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
-	console.log('🚀 ~ PlayMoveForm ~ stakeData:', stakeData);
 
 	// Contract write hooks
 	const {
@@ -106,11 +103,6 @@ export function PlayMoveForm() {
 			return;
 		}
 
-		console.log('🚀 ~ handleRevealMove ~ j1Data:', j1Data);
-		console.log('🚀 ~ handleRevealMove ~ j2Data:', j2Data);
-		console.log('🚀 ~ handleRevealMove ~ c2Data:', c2Data);
-		console.log('🚀 ~ handleRevealMove ~ stakeData:', stakeData);
-
 		if (!j1Data || !j2Data || !stakeData) {
 			setError('Failed to read contract data. Please try again.');
 			return;
@@ -131,7 +123,6 @@ export function PlayMoveForm() {
 		try {
 			// Retrieve game data from localStorage using contract address as key
 			const gameData = getGameDataByAddress(contractAddress);
-			console.log('🚀 ~ handleRevealMove ~ gameData:', gameData);
 
 			if (!gameData) {
 				setError('Game data not found. Make sure you created this game.');
@@ -139,7 +130,6 @@ export function PlayMoveForm() {
 			}
 
 			const { salt } = gameData;
-			console.log('🚀 ~ handleRevealMove ~ salt:', salt);
 
 			// Validate salt
 			if (!salt || typeof salt !== 'string') {
@@ -155,23 +145,15 @@ export function PlayMoveForm() {
 				return;
 			}
 
-			// 🧪 SIMULATE THE CONTRACT CALL FIRST
-			console.log(
-				'🧪 Simulating contract call with move:',
-				yourMove,
-				'and salt:',
-				salt
-			);
+			// Simulate the reveal first so we catch a wrong move/salt before spending gas
 			try {
-				const simulation = await simulateContract(config, {
+				await simulateContract(config, {
 					address: contractAddress as `0x${string}`,
 					abi: RPSabi,
 					functionName: 'solve',
 					args: [yourMove, saltBigInt],
 					account: address,
 				});
-
-				console.log('✅ Simulation successful!', simulation);
 			} catch (simulationError) {
 				console.error('❌ Simulation failed:', simulationError);
 
@@ -219,14 +201,13 @@ export function PlayMoveForm() {
 				return;
 			}
 
-			// 🚀 If simulation passes, execute the actual transaction
-			const txHash = await writeContract({
+			// If simulation passes, execute the actual transaction
+			writeContract({
 				address: contractAddress as `0x${string}`,
 				abi: RPSabi,
 				functionName: 'solve',
 				args: [yourMove, saltBigInt],
 			});
-
 
 			// Calculate result for UI display (c2 is a bigint from viem)
 			const opponentMove = Number(c2Data);
