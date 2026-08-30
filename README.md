@@ -30,7 +30,7 @@ flowchart TD
 
     subgraph P1[Player 1]
         Create["Create Game tab<br/>pick move + salt + stake + opponent"]
-        Create --> Commit["commitment = keccak256(move, salt)<br/>salt kept in localStorage"]
+        Create --> Commit["commitment = keccak256(move, salt)<br/>move + salt saved server-side, keyed by contract address"]
         Commit --> Deploy["Deploy RPS contract<br/>(stake locked in escrow)"]
     end
 
