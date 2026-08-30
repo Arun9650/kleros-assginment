@@ -75,6 +75,14 @@ export function CreateGameForm() {
 
 	const [copiedAddress, setCopiedAddress] = useState(false);
 
+	// AI opponent state
+	const [playVsAI, setPlayVsAI] = useState(false);
+	const [aiAddress, setAiAddress] = useState<string | null>(null);
+	const [aiJoining, setAiJoining] = useState(false);
+	const [aiResult, setAiResult] = useState<{ move: number; txHash: string } | null>(
+		null
+	);
+
 	const isLoading = loadingStep !== 'idle' && loadingStep !== 'completed';
 
 	const getLoadingMessage = (): string => {
@@ -180,6 +188,66 @@ export function CreateGameForm() {
 		return BigInt(hexString);
 	};
 
+	// Toggle "Play against AI": fetch the agent address and lock the opponent
+	// field to it, or clear it when turning the mode off.
+	const handleToggleAI = async () => {
+		const next = !playVsAI;
+		setError(null);
+
+		if (!next) {
+			setPlayVsAI(false);
+			setOpponent('');
+			return;
+		}
+
+		try {
+			let addr = aiAddress;
+			if (!addr) {
+				const res = await fetch('/api/ai/join');
+				const data = await res.json();
+				if (!data.ok || !data.address) {
+					throw new Error(data.error || 'Could not reach the AI agent');
+				}
+				addr = data.address as string;
+				setAiAddress(addr);
+			}
+			setOpponent(addr);
+			setPlayVsAI(true);
+		} catch (err) {
+			setPlayVsAI(false);
+			setError(
+				err instanceof Error ? err.message : 'Failed to load the AI opponent'
+			);
+			toast.error('Could not load the AI opponent');
+		}
+	};
+
+	// After a game is created, ask the agent to join and stake its move.
+	const summonAI = async (gameAddress: string) => {
+		setAiJoining(true);
+		toast.info('🤖 AI opponent is joining the game…');
+		try {
+			const res = await fetch('/api/ai/join', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ contractAddress: gameAddress }),
+			});
+			const data = await res.json();
+			if (data.ok) {
+				setAiResult({ move: data.move, txHash: data.txHash });
+				toast.success(
+					'🤖 AI joined and played its move! Reveal yours to settle the game.'
+				);
+			} else {
+				toast.error(`AI could not join: ${data.error ?? 'unknown error'}`);
+			}
+		} catch {
+			toast.error('AI could not join the game.');
+		} finally {
+			setAiJoining(false);
+		}
+	};
+
 	// Function to deploy a new RPS contract
 	const deployHasherContract = async () => {
 		try {
@@ -248,8 +316,9 @@ export function CreateGameForm() {
 
 				setLoadingStep('storing-data');
 
-				// Store the game data for later use
-				storeGameDataWithSalt(
+				// Persist the reveal data (move + salt) server-side, keyed by the
+				// contract address, so the game can be revealed from just its address.
+				await storeGameData(
 					RSPContractAddress,
 					selectedMove,
 					salt,
@@ -282,6 +351,11 @@ export function CreateGameForm() {
 				toast.success(
 					'🎮 Game created successfully! Share the contract address with your opponent.'
 				);
+
+				// If playing against the AI, have the agent join and stake its move.
+				if (playVsAI) {
+					void summonAI(RSPContractAddress);
+				}
 			}
 		} catch (error) {
 			console.error('Deployment error:', error);
@@ -292,21 +366,29 @@ export function CreateGameForm() {
 		}
 	};
 
-	// Add this function to store the game data for later revelation
-	const storeGameDataWithSalt = (
+	// Persist the reveal data (move + salt) to the server, keyed by contract
+	// address. Throws on failure so the create flow surfaces the error — without
+	// this data the creator cannot reveal later.
+	const storeGameData = async (
 		contractAddress: string,
 		move: number,
 		salt: bigint,
 		commitment: string
 	) => {
-		const gameData = {
-			move,
-			salt: salt.toString(), // Store as string to avoid JSON serialization issues
-			commitment,
-			timestamp: Date.now(),
-		};
-
-		localStorage.setItem(`game_${contractAddress}`, JSON.stringify(gameData));
+		const res = await fetch('/api/game', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				contractAddress,
+				move,
+				salt: salt.toString(), // uint256 as a string to avoid JSON bigint issues
+				commitment,
+			}),
+		});
+		const data = await res.json().catch(() => ({ ok: false }));
+		if (!data.ok) {
+			throw new Error(data.error || 'Failed to store game data for reveal');
+		}
 	};
 
 	// Validate stake amount
@@ -369,6 +451,13 @@ export function CreateGameForm() {
 		setError(null);
 		setHasherTxHash(null);
 		setRpsTxHash(null);
+		setAiResult(null);
+		// Keep AI mode on if it was selected, and re-lock the opponent to the agent.
+		if (playVsAI && aiAddress) {
+			setOpponent(aiAddress);
+		} else {
+			setPlayVsAI(false);
+		}
 	};
 
 	// Update the button click handler
@@ -549,9 +638,23 @@ export function CreateGameForm() {
 
 			{/* Opponent Address Input */}
 			<div>
-				<label className="mb-2 block text-sm font-medium text-white">
-					Opponent Address
-				</label>
+				<div className="mb-2 flex items-center justify-between">
+					<label className="block text-sm font-medium text-white">
+						Opponent Address
+					</label>
+					<button
+						type="button"
+						onClick={handleToggleAI}
+						disabled={isLoading}
+						className={`rounded-full border px-3 py-1 text-xs font-medium transition-all disabled:opacity-50 ${
+							playVsAI
+								? 'border-purple-500 bg-purple-500/20 text-purple-200'
+								: 'border-purple-500/30 bg-slate-800/50 text-purple-300 hover:border-purple-500/60'
+						}`}
+					>
+						🤖 {playVsAI ? 'Playing vs AI' : 'Play against AI'}
+					</button>
+				</div>
 				<Input
 					type="text"
 					placeholder="0x..."
@@ -559,9 +662,12 @@ export function CreateGameForm() {
 					onChange={(e) => setOpponent(e.target.value)}
 					className="border-purple-500/20 bg-slate-800/50 text-white placeholder:text-slate-500"
 					disabled={isLoading}
+					readOnly={playVsAI}
 				/>
 				<p className="mt-1 text-xs text-slate-400">
-					Enter the Ethereum address of your opponent
+					{playVsAI
+						? '🤖 The AI agent will join and play automatically after you create the game.'
+						: 'Enter the Ethereum address of your opponent'}
 				</p>
 			</div>
 
@@ -619,11 +725,43 @@ export function CreateGameForm() {
 								{formatAddress(opponent)}
 							</p>
 						</div>
-						<p className="mt-3 text-xs text-green-300">
-							Share the Contract Address with your opponent so they can join.
-							Your move is securely committed and will be revealed after they
-							join.
-						</p>
+						{playVsAI ? (
+							<div className="mt-3 rounded-lg border border-purple-500/30 bg-purple-500/10 p-3">
+								{aiJoining && (
+									<div className="flex items-center gap-2 text-xs text-purple-200">
+										<div className="h-3 w-3 animate-spin rounded-full border-2 border-purple-400 border-t-transparent"></div>
+										<span>🤖 AI opponent is joining and staking its move…</span>
+									</div>
+								)}
+								{aiResult && (
+									<div className="space-y-1 text-xs text-purple-200">
+										<p className="font-semibold text-purple-300">
+											🤖 AI opponent joined and played!
+										</p>
+										<p>
+											<span className="font-medium">AI&apos;s Move:</span>{' '}
+											{MOVE_NAMES[aiResult.move]} {MOVE_EMOJIS[aiResult.move]}
+										</p>
+										<p>
+											Now open the{' '}
+											<span className="font-medium">Play Move</span> tab and
+											reveal your move to settle the game.
+										</p>
+									</div>
+								)}
+								{!aiJoining && !aiResult && (
+									<p className="text-xs text-purple-200">
+										🤖 The AI opponent will join automatically…
+									</p>
+								)}
+							</div>
+						) : (
+							<p className="mt-3 text-xs text-green-300">
+								Share the Contract Address with your opponent so they can join.
+								Your move is securely committed and will be revealed after they
+								join.
+							</p>
+						)}
 					</div>
 				</Card>
 			)}

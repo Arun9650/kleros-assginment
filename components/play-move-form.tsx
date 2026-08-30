@@ -9,7 +9,7 @@ import { RPSabi } from '@/constants/abi';
 import {
 	MOVE_EMOJIS,
 	MOVE_NAMES,
-	getGameDataByAddress,
+	deriveMoveFromSalt,
 } from '@/lib/contract-utils';
 import { calculateResult, getMoveDescription } from '@/lib/game-logic';
 import { useEffect, useState } from 'react';
@@ -33,7 +33,6 @@ interface RevealResult {
 export function PlayMoveForm() {
 	const { address } = useAccount();
 	const [contractAddress, setContractAddress] = useState('');
-	const [yourMove, setYourMove] = useState<number | null>(null);
 	const [revealed, setRevealed] = useState<RevealResult | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -66,6 +65,13 @@ export function PlayMoveForm() {
 		query: { enabled: !!contractAddress && isAddress(contractAddress) },
 	});
 
+	const { data: c1HashData } = useReadContract({
+		address: contractAddress as `0x${string}`,
+		abi: RPSabi,
+		functionName: 'c1Hash',
+		query: { enabled: !!contractAddress && isAddress(contractAddress) },
+	});
+
 	// Contract write hooks
 	const {
 		writeContract,
@@ -93,11 +99,6 @@ export function PlayMoveForm() {
 			return;
 		}
 
-		if (yourMove === null) {
-			setError('Please select your move to calculate result');
-			return;
-		}
-
 		if (!address) {
 			setError('Please connect your wallet');
 			return;
@@ -120,28 +121,58 @@ export function PlayMoveForm() {
 			return;
 		}
 
-		try {
-			// Retrieve game data from localStorage using contract address as key
-			const gameData = getGameDataByAddress(contractAddress);
+		if (!c1HashData) {
+			setError('Failed to read the commitment hash. Please try again.');
+			return;
+		}
 
-			if (!gameData) {
-				setError('Game data not found. Make sure you created this game.');
-				return;
+		try {
+			// We only need the salt — the move is recovered by matching the
+			// on-chain commitment hash. Look up the salt from the server, then fall
+			// back to legacy localStorage for games created before server storage.
+			let salt: string | null = null;
+			try {
+				const res = await fetch(`/api/game?address=${contractAddress}`);
+				const gameData = await res.json().catch(() => ({ ok: false }));
+				if (gameData.ok && typeof gameData.salt === 'string') {
+					salt = gameData.salt;
+				}
+			} catch {
+				// Server unavailable — fall through to the localStorage fallback.
+			}
+			if (!salt) {
+				const legacy = localStorage.getItem(`game_${contractAddress}`);
+				if (legacy) {
+					try {
+						const parsed = JSON.parse(legacy);
+						if (parsed && typeof parsed.salt === 'string') salt = parsed.salt;
+					} catch {
+						// ignore malformed legacy entry
+					}
+				}
 			}
 
-			const { salt } = gameData;
-
-			// Validate salt
-			if (!salt || typeof salt !== 'string') {
-				setError('Invalid game data: salt not found');
+			if (!salt) {
+				setError(
+					'Salt not found for this game. It can only be revealed from the browser/deployment that created it.'
+				);
 				return;
 			}
 
 			let saltBigInt: bigint;
 			try {
 				saltBigInt = BigInt(salt);
-			} catch (error) {
+			} catch {
 				setError('Invalid salt format in game data');
+				return;
+			}
+
+			// Recover the committed move by matching the on-chain commitment hash.
+			const yourMove = deriveMoveFromSalt(saltBigInt, c1HashData as string);
+			if (yourMove === null) {
+				setError(
+					'Your salt does not match this game’s commitment. It may be the wrong salt for this contract.'
+				);
 				return;
 			}
 
@@ -257,7 +288,6 @@ export function PlayMoveForm() {
 			const timer = setTimeout(() => {
 				// Reset form after successful reveal
 				setContractAddress('');
-				setYourMove(null);
 			}, 3000); // 3 seconds delay
 
 			return () => clearTimeout(timer);
@@ -306,39 +336,10 @@ export function PlayMoveForm() {
 					disabled={isLoading}
 				/>
 				<p className="mt-1 text-xs text-slate-400">
-					Enter the contract address of the game you created
+					Enter the contract address of the game you created — your committed
+					move is retrieved automatically to reveal.
 				</p>
 			</div>
-
-			{/* Opponent Move Selection */}
-			<div>
-				<label className="mb-3 block text-sm font-medium text-white">
-					Your Move
-				</label>
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-					{[1, 2, 3, 4, 5].map((move) => (
-						<button
-							key={move}
-							onClick={() => setYourMove(move)}
-							disabled={isLoading}
-							className={`rounded-lg border-2 p-4 text-center transition-all disabled:opacity-50 ${
-								yourMove === move
-									? 'border-purple-500 bg-purple-500/20'
-									: 'border-purple-500/20 bg-slate-800/50 hover:border-purple-500/50'
-							}`}
-						>
-							<div className="text-2xl">{MOVE_EMOJIS[move]}</div>
-							<div className="mt-2 text-xs font-medium text-purple-300">
-								{MOVE_NAMES[move]}
-							</div>
-						</button>
-					))}
-				</div>
-				<p className="mt-2 text-xs text-slate-400">
-					Select the move your played
-				</p>
-			</div>
-
 
 			{error && (
 				<Alert className="border-red-500/30 bg-red-500/10">
@@ -425,7 +426,7 @@ export function PlayMoveForm() {
 
 			<Button
 				onClick={handleRevealMove}
-				disabled={isLoading || !contractAddress || yourMove === null}
+				disabled={isLoading || !contractAddress}
 				className="w-full bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
 			>
 				{isLoading ? 'Revealing Move...' : 'Reveal Move & Calculate Result'}

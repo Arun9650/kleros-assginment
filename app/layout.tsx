@@ -15,8 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-	title: 'Rock Paper Scissors Spock Lizard Game',
-	description: 'A fun twist on the classic game with Spock and Lizard',
+	title: 'Spockchain',
+	description:
+		'Trustless Rock-Paper-Scissors-Lizard-Spock on Ethereum, with an autonomous AI opponent.',
 };
 
 export default async function RootLayout({

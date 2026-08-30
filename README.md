@@ -1,12 +1,15 @@
-# 🎮 Rock Paper Scissors Spock Lizard - Blockchain Game
+# 🖖 Spockchain
 
-A decentralized implementation of the classic "Rock Paper Scissors Spock Lizard" game on the Ethereum blockchain. This game uses smart contracts to ensure fair play and transparent outcomes, with cryptographic commitments to prevent cheating.
+**Trustless Rock-Paper-Scissors-Lizard-Spock on Ethereum, with an autonomous AI opponent.**
+
+A decentralized implementation of the classic "Rock Paper Scissors Lizard Spock" game on the Ethereum blockchain. Two players stake ETH and the smart contract escrows the pot and pays out the winner — no trusted middleman. Fairness is enforced with cryptographic commitments so a move can't be seen or changed before the opponent commits.
 
 ## 🌟 Features
 
 - **🔗 Blockchain-powered**: Built on Ethereum using smart contracts for fair gameplay
 - **🎯 Extended Rules**: Classic Rock Paper Scissors with Spock and Lizard moves
 - **🔒 Commit-Reveal Scheme**: Cryptographic commitment prevents move revelation before both players commit
+- **🤖 Autonomous AI Opponent**: A server-side agent with its own wallet joins your game, matches the stake, plays, and defends its funds via on-chain timeouts
 - **💰 ETH Stakes**: Players stake ETH on game outcomes
 - **📱 Responsive UI**: Beautiful, modern interface built with Next.js and Tailwind CSS
 - **🔌 Wallet Integration**: Connect with MetaMask and other Web3 wallets
@@ -30,7 +33,7 @@ flowchart TD
 
     subgraph P1[Player 1]
         Create["Create Game tab<br/>pick move + salt + stake + opponent"]
-        Create --> Commit["commitment = keccak256(move, salt)<br/>salt kept in localStorage"]
+        Create --> Commit["commitment = keccak256(move, salt)<br/>move + salt saved server-side, keyed by contract address"]
         Commit --> Deploy["Deploy RPS contract<br/>(stake locked in escrow)"]
     end
 
@@ -75,7 +78,7 @@ flowchart TD
 
    ```bash
    git clone <repository-url>
-   cd kleros-assignment
+   cd spockchain
    ```
 
 2. **Install dependencies**

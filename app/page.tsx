@@ -15,10 +15,12 @@ export default function Home() {
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-3">
 							<div className="flex h-10 w-10 items-center justify-center rounded-lg bg-linear-to-br from-purple-500 to-pink-500">
-								<span className="text-lg font-bold text-white">⚔️</span>
+								<span className="text-lg font-bold text-white">🖖</span>
 							</div>
-							<h1 className="text-2xl font-bold text-white">RPSLS</h1>
-							<span className="text-sm text-purple-300">Blockchain Game</span>
+							<h1 className="text-2xl font-bold text-white">Spockchain</h1>
+							<span className="text-sm text-purple-300">
+								Trustless RPSLS
+							</span>
 						</div>
 						<WalletConnect />
 					</div>

@@ -1,3 +1,5 @@
+import { encodePacked, keccak256 } from 'viem';
+
 // Move mappings
 export const MOVES = {
 	ROCK: 1,
@@ -28,15 +30,17 @@ export function formatAddress(address: string): string {
 	return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
 
-// Retrieve game data (move + salt) saved at create time, keyed by contract address
-export function getGameDataByAddress(contractAddress: string): {
-	contractAddress: string;
-	move: number;
-	salt: string;
-	opponent: string;
-	stake: string;
-	createdAt: string;
-} | null {
-	const data = localStorage.getItem(`game_${contractAddress}`);
-	return data ? JSON.parse(data) : null;
+// Recover the committed move from just the salt: the move space is tiny (1..5),
+// so we try each and return the one whose keccak256(move, salt) matches the
+// on-chain commitment (c1Hash). No need to store/select the move separately.
+// Returns null if no move matches (wrong salt for this game).
+export function deriveMoveFromSalt(
+	salt: bigint,
+	c1Hash: string
+): number | null {
+	for (let move = 1; move <= 5; move++) {
+		const hash = keccak256(encodePacked(['uint8', 'uint256'], [move, salt]));
+		if (hash.toLowerCase() === c1Hash.toLowerCase()) return move;
+	}
+	return null;
 }
